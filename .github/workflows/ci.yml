@@ -1,0 +1,98 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce  # v7.2.0
+        with:
+          node-version: 24
+      - run: npm run check
+      - run: npm test
+
+  yamllint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - name: yamllint
+        run: |
+          pip install --quiet yamllint==1.38.0
+          # truthy: the required "on:" key reads as a boolean to yamllint.
+          yamllint -d "{extends: default, rules: {line-length: disable, document-start: disable, truthy: {check-keys: false}}}" \
+            action.yml .github examples
+
+  # Runs the action itself on every OS; with no reachable runner list it must fall back and succeed.
+  self-test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Without a token
+        id: no-token
+        uses: ./
+        with:
+          order: mac-studio, mac-mini
+          labels: self-hosted, macOS
+          fallback: ios
+          jobs: build, test
+
+      - name: With a token that cannot read runners
+        id: no-access
+        uses: ./
+        with:
+          order: mac-studio
+          token: ${{ github.token }}
+
+      - name: Check the fallback outputs
+        shell: bash
+        env:
+          RUNS_ON: ${{ steps.no-token.outputs.runs-on }}
+          LABEL: ${{ steps.no-token.outputs.label }}
+          ASSIGNMENTS: ${{ steps.no-token.outputs.assignments }}
+          NO_ACCESS: ${{ steps.no-access.outputs.runs-on }}
+        run: |
+          set -euo pipefail
+          test "$RUNS_ON" = '["self-hosted","macOS","ios"]'
+          test -z "$LABEL"
+          test "$ASSIGNMENTS" = '{"build":["self-hosted","macOS","ios"],"test":["self-hosted","macOS","ios"]}'
+          test "$NO_ACCESS" = '["self-hosted"]'
+
+  pick:
+    runs-on: ubuntu-latest
+    outputs:
+      runs-on: ${{ steps.pick.outputs.runs-on }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - id: pick
+        uses: ./
+        with:
+          order: no-such-runner
+          labels: ubuntu-latest
+
+  # Proves the output works as a real runs-on value.
+  use-the-pick:
+    needs: pick
+    runs-on: ${{ fromJSON(needs.pick.outputs.runs-on) }}
+    steps:
+      - run: echo "Picked runner is running this job."

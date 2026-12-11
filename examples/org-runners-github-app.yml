@@ -1,0 +1,35 @@
+# Organization runners, read through a GitHub App instead of a personal token.
+# The app needs the organization permission "Self-hosted runners: Read-only".
+name: build
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  pick:
+    runs-on: ubuntu-latest
+    outputs:
+      runs-on: ${{ steps.pick.outputs.runs-on }}
+    steps:
+      - id: app-token
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc  # v3.4.0
+        with:
+          app-id: ${{ vars.RUNNER_PRIORITY_APP_ID }}
+          private-key: ${{ secrets.RUNNER_PRIORITY_APP_KEY }}
+          owner: ${{ github.repository_owner }}
+      - id: pick
+        uses: eilst/runner-priority@v1
+        with:
+          token: ${{ steps.app-token.outputs.token }}
+          org: ${{ github.repository_owner }}
+          labels: self-hosted, macOS
+          order: mac-studio, mac-mini, mac-intel
+
+  build:
+    needs: pick
+    runs-on: ${{ fromJSON(needs.pick.outputs.runs-on) }}
+    steps:
+      - run: xcodebuild -version

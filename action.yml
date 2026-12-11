@@ -1,0 +1,52 @@
+name: Runner Priority
+description: Send jobs to your self-hosted runners in the order you choose, falling back to any free runner.
+author: eilst
+
+branding:
+  icon: list
+  color: green
+
+inputs:
+  order:
+    description: Runner labels, most preferred first (comma or newline separated, or a JSON array). Give each runner, or each group of equal runners, its own label.
+    required: true
+  labels:
+    description: Labels every job needs whichever runner it gets, such as `self-hosted, macOS`.
+    required: false
+    default: self-hosted
+  fallback:
+    description: Extra labels for a job when no preferred runner is idle. Empty means any runner with `labels`.
+    required: false
+    default: ""
+  jobs:
+    description: Names of the jobs to place, such as your matrix values (comma or newline separated, or a JSON array). Empty means one job.
+    required: false
+    default: ""
+  token:
+    description: Token that can read self-hosted runners. Without it, or when the API fails, every job uses the fallback and the step still succeeds.
+    required: false
+    default: ""
+  repository:
+    description: Repository whose runners to read, as owner/name. Ignored when `org` is set.
+    required: false
+    default: ${{ github.repository }}
+  org:
+    description: Read organization-level runners from this organization instead of repository runners.
+    required: false
+    default: ""
+  api-url:
+    description: GitHub API URL, for GitHub Enterprise Server.
+    required: false
+    default: ${{ github.api_url }}
+
+outputs:
+  runs-on:
+    description: JSON array of labels for the first job; pass it to runs-on through fromJSON.
+  label:
+    description: Preferred label chosen for the first job, or empty when it got the fallback.
+  assignments:
+    description: JSON object mapping each job name to its array of labels.
+
+runs:
+  using: node24
+  main: src/index.js

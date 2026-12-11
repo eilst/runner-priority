@@ -1,0 +1,31 @@
+# A matrix: each app gets the next idle Mac in priority order; apps left over take any free Mac.
+name: apps
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  pick:
+    runs-on: ubuntu-latest
+    outputs:
+      assignments: ${{ steps.pick.outputs.assignments }}
+    steps:
+      - id: pick
+        uses: eilst/runner-priority@v1
+        with:
+          token: ${{ secrets.RUNNER_PRIORITY_TOKEN }}
+          labels: self-hosted, macOS
+          order: mac-studio, mac-mini, mac-intel
+          jobs: ios, watchos, macos
+
+  build:
+    needs: pick
+    strategy:
+      matrix:
+        app: [ios, watchos, macos]
+    runs-on: ${{ fromJSON(needs.pick.outputs.assignments)[matrix.app] }}
+    steps:
+      - run: echo "Building ${{ matrix.app }}"

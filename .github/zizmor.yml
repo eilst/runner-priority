@@ -1,0 +1,4 @@
+rules:
+  # `uses: ./` is the self-test; it also works on GitHub Enterprise Server and with actionlint.
+  self-repository:
+    disable: true

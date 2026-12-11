@@ -1,0 +1,30 @@
+# One job on the fastest idle Mac; any free Mac when none of the preferred ones is idle.
+name: build
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  pick:
+    # Pick on a runner you are not prioritizing, so the pick never takes one of them.
+    runs-on: ubuntu-latest
+    outputs:
+      runs-on: ${{ steps.pick.outputs.runs-on }}
+    steps:
+      - id: pick
+        uses: eilst/runner-priority@v1
+        with:
+          token: ${{ secrets.RUNNER_PRIORITY_TOKEN }}
+          labels: self-hosted, macOS
+          order: mac-studio, mac-mini, mac-intel
+
+  build:
+    needs: pick
+    runs-on: ${{ fromJSON(needs.pick.outputs.runs-on) }}
+    steps:
+      - run: xcodebuild -version

@@ -1,0 +1,15 @@
+{
+  "name": "runner-priority",
+  "version": "1.0.0",
+  "private": true,
+  "description": "GitHub Action that sends jobs to self-hosted runners in the order you choose.",
+  "license": "MIT",
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "test": "node --test",
+    "check": "node --check src/index.js && node --check src/main.js && node --check src/pick.js && node --check src/github.js"
+  }
+}
