@@ -33,7 +33,8 @@ jobs:
         run: |
           set -euo pipefail
           major="${TAG%%.*}"
-          if gh api "repos/$REPO/git/refs/tags/$major" >/dev/null 2>&1; then
+          # git/ref (singular) matches exactly; git/refs would also match v1.0.0 for v1.
+          if gh api "repos/$REPO/git/ref/tags/$major" >/dev/null 2>&1; then
             gh api -X PATCH "repos/$REPO/git/refs/tags/$major" -f sha="$SHA" -F force=true
           else
             gh api -X POST "repos/$REPO/git/refs" -f ref="refs/tags/$major" -f sha="$SHA"
