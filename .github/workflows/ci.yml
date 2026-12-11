@@ -21,18 +21,18 @@ jobs:
       - run: npm run check
       - run: npm test
 
-  yamllint:
+  actionlint:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
           persist-credentials: false
-      - name: yamllint
+      # Image pinned by digest; checks the workflows and the examples users copy.
+      - name: actionlint
         run: |
-          pip install --quiet yamllint==1.38.0
-          # truthy: the required "on:" key reads as a boolean to yamllint.
-          yamllint -d "{extends: default, rules: {line-length: disable, document-start: disable, truthy: {check-keys: false}}}" \
-            action.yml .github examples
+          docker run --rm -v "$PWD:/repo" --workdir /repo \
+            rhysd/actionlint@sha256:b1934ee5f1c509618f2508e6eb47ee0d3520686341fec936f3b79331f9315667 \
+            -color .github/workflows/*.yml examples/*.yml
 
   # Runs the action itself on every OS; with no reachable runner list it must fall back and succeed.
   self-test:
